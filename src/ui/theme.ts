@@ -132,7 +132,7 @@ export function drawChevronLogo(scene: Phaser.Scene, x: number, y: number): void
 /**
  * DR2-style event banner: vivid red bar with bold white uppercase text and an
  * optional white sub-panel ("GET READY TO DRAW / Please draw 2 laps"). Scales
- * in, holds, fades out. Returns the container (auto-destroys).
+ * in, holds, fades out, then destroys itself.
  */
 export function showBanner(scene: Phaser.Scene, main: string, sub?: string, holdMs = 1600): void {
   const cx = DESIGN.width / 2;

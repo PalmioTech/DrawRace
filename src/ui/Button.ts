@@ -32,7 +32,7 @@ export function makeButton(
 
   // DR2 look: glossy light card normally; vivid red glossy slab when selected
   // or when the button's accent IS the red (primary actions like START).
-  const isPrimary = accent === COLORS.red || accent === COLORS.accent;
+  const isPrimary = accent === COLORS.accent;
   let selected = false;
   const r = Math.min(14, h * 0.26);
   const redraw = (pressed: boolean) => {
@@ -52,7 +52,7 @@ export function makeButton(
       g.fillRoundedRect(-w / 2, -h / 2, w, h, r);
       g.fillStyle(0xffffff, pressed ? 0.1 : 0.35); // gloss
       g.fillRoundedRect(-w / 2, -h / 2, w, h / 2, r);
-      g.lineStyle(pressed ? 3.5 : 2.5, accent === COLORS.panelBorder ? COLORS.panelBorder : accent, 0.95);
+      g.lineStyle(pressed ? 3.5 : 2.5, accent, 0.95);
     }
     g.strokeRoundedRect(-w / 2, -h / 2, w, h, r);
     text.setColor(hex(filled ? COLORS.textPrimary : COLORS.textDark));

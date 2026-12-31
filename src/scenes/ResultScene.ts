@@ -6,7 +6,7 @@ import Phaser from 'phaser';
 import { COLORS, DESIGN } from '../config/constants';
 import type { RaceConfig, RacerKind, RaceBuild } from '../core/types';
 import { makeButton } from '../ui/Button';
-import { addBackground, displayStyle, bodyStyle, glow } from '../ui/theme';
+import { addBackground, displayStyle, bodyStyle, glow, hex } from '../ui/theme';
 import { save } from '../data/SaveManager';
 
 interface ResultRow {
@@ -44,14 +44,15 @@ export class ResultScene extends Phaser.Scene {
     const playerWon = results.find((r) => r.kind === 'human')?.position === 1;
 
     const title = this.add
-      .text(cx, 70, playerWon ? 'YOU WIN' : 'FINISH', displayStyle(58, playerWon ? COLORS.gold : COLORS.red, '900'))
+      .text(cx, 70, playerWon ? 'HAI VINTO' : 'ARRIVO', displayStyle(58, playerWon ? COLORS.gold : COLORS.red, '900'))
       .setOrigin(0.5);
     title.setLetterSpacing?.(4);
     title.setShadow(0, 3, '#00000033', 2);
+    title.setStroke(hex(COLORS.redDark), 3);
 
     if (newRecord) {
       const rec = this.add
-        .text(cx, 120, '★ NEW RECORD ★', bodyStyle(24, COLORS.accent, '700'))
+        .text(cx, 120, '★ NUOVO RECORD ★', bodyStyle(24, COLORS.accent, '700'))
         .setOrigin(0.5);
       rec.setLetterSpacing?.(3);
       glow(rec, COLORS.accent, 1);
@@ -78,6 +79,7 @@ export class ResultScene extends Phaser.Scene {
       }
       this.add
         .text(cx - panelW / 2 + 28, y, `${r.position}`, displayStyle(26, r.color, '700'))
+        .setStroke('#24262b', 4)
         .setOrigin(0, 0.5);
       this.add
         .text(cx - panelW / 2 + 76, y, r.label, bodyStyle(26, COLORS.textDark, '700'))
@@ -95,12 +97,12 @@ export class ResultScene extends Phaser.Scene {
     const best = save.getBestTime(trackId);
     if (best) {
       this.add
-        .text(cx, top + results.length * rowH + 26, `TRACK BEST  ${best.toFixed(2)}s`, bodyStyle(18, COLORS.textDim, '600'))
+        .text(cx, top + results.length * rowH + 26, `RECORD PISTA  ${best.toFixed(2)}s`, bodyStyle(18, COLORS.textDim, '600'))
         .setOrigin(0.5)
         .setLetterSpacing?.(2);
     }
 
-    makeButton(this, cx - 130, DESIGN.height - 64, 230, 84, 'RACE AGAIN', () => this.raceAgain());
+    makeButton(this, cx - 130, DESIGN.height - 64, 230, 84, 'RIVINCITA', () => this.raceAgain());
     makeButton(this, cx + 130, DESIGN.height - 64, 230, 84, 'MENU', () => this.scene.start('Menu'), COLORS.accent);
   }
 

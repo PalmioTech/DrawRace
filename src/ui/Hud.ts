@@ -41,7 +41,6 @@ export class Hud {
     // arrowhead on the arc's open end
     icon.fillStyle(0xffffff, 1);
     icon.fillTriangle(X + 36, Y + 10, X + 42, Y + 22, X + 28, Y + 20);
-    icon.lineStyle(0, 0, 0);
     this.lapNum = shadow(
       scene.add.text(X + 48, Y + 26, `1/${LAPS}`, displayStyle(34, COLORS.textPrimary, '800')).setOrigin(0, 0.5).setDepth(100),
     );

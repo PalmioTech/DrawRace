@@ -223,7 +223,7 @@ export const COLORS = {
   /** Mid grey — sub-labels on the light menu background. */
   textMid: 0x6a6f76,
   /** Dim grey — footers/hints on the light menu background. */
-  textDim: 0x8a8f96,
+  textDim: 0x5f646b,
   /** Near-black — labels on the light glossy cards. */
   textDark: 0x24262b,
   /** DR2 signature red (banners, selected buttons, titles). */
