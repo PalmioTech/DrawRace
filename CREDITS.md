@@ -3,11 +3,11 @@
 ## CC-BY 4.0 (attribution required)
 
 License: http://creativecommons.org/licenses/by/4.0/
-Modifications: selected meshes rendered top-down to PNG; `barrier.png` openings filled with flat grey.
+Modifications: selected meshes rendered top-down to PNG.
 
 | Files | Work | Author | Source |
 |---|---|---|---|
-| `tyrewall.png`, `barrier.png`, `cone.png` | Race Track Assets Pack | Cherk (alex20010804) | https://sketchfab.com/3d-models/race-track-assets-pack-4a863e7005d647adb2f72775cf41e808 |
+| `tyrewall.png`, `cone.png` | Race Track Assets Pack | Cherk (alex20010804) | https://sketchfab.com/3d-models/race-track-assets-pack-4a863e7005d647adb2f72775cf41e808 |
 | `grandstand.png` | Bleacher bay - Free 3D Model | Horrd | https://sketchfab.com/3d-models/bleacher-bay-free-3d-model-fa0903eafae1436a96b8eed6c46f78e8 |
 
 ## CC0 (no attribution required)
@@ -26,4 +26,4 @@ Modifications: selected meshes rendered top-down to PNG; `barrier.png` openings 
 
 ## Not included
 
-No pit garage sprite (the "F1 Pit Garage" model was not available); pit decoration uses tyre walls and barriers.
+No pit garage sprite (the "F1 Pit Garage" model was not available); pit decoration uses tyre walls.

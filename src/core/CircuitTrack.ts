@@ -1,6 +1,5 @@
 import type { CircuitDef } from '../data/circuits';
 import { PLAY_AREA } from '../config/constants';
-import { KIT } from '../config/kit';
 import { Track } from './Track';
 import type { Vec2 } from './types';
 
@@ -10,7 +9,8 @@ export interface PiecePlacement { key: string; x: number; y: number; rot: number
 export interface CircuitLayout {
   track: Track;
   cellPx: number;
-  pieces: PiecePlacement[]; // road tiles incl. roadStart + roadStartPositions
+  /** Corner arcs: center, CENTERLINE radius, start/end angle (sweep = a1 - a0). */
+  cornerArcs: { k: Vec2; r: number; a0: number; a1: number }[];
   deco: PiecePlacement[];
 }
 
@@ -41,19 +41,10 @@ export function validateCircuit(def: CircuitDef): string[] {
 const DIRS: [number, number][] = [[1, 0], [0, 1], [-1, 0], [0, -1]]; // E,S,W,N
 const dirIdx = (from: [number, number], to: [number, number]) =>
   DIRS.findIndex((d) => d[0] === to[0] - from[0] && d[1] === to[1] - from[1]);
-// Straight art runs vertically → N/S travel = rot 0, E/W = PI/2.
-const straightRot = (d: number) => (d % 2 === 0 ? Math.PI / 2 : 0);
-// Corner art connects the SOUTH edge to the EAST edge (canonical, measured in
-// Task 1 — see the comment in config/kit.ts). A corner cell's two open edges
-// are (opposite of entry dir) and (exit dir). Quarter-turn lookup keyed by the
-// unordered open-edge pair:
-const CORNER_ROT: Record<string, number> = {
-  'E,S': 0, 'S,W': Math.PI / 2, 'N,W': Math.PI, 'E,N': -Math.PI / 2,
-};
-const EDGE = ['E', 'S', 'W', 'N'];
-const edgePair = (a: number, b: number) => [EDGE[a], EDGE[b]].sort().join(',');
+/** Road width as a fraction of a grid cell. */
+const ROAD_FRAC = 0.836;
 
-/** Build road-tile placements + centerline for a circuit, fit to PLAY_AREA. */
+/** Build corner arcs + centerline for a circuit, fit to PLAY_AREA. */
 export function buildCircuit(def: CircuitDef): CircuitLayout {
   const problems = validateCircuit(def);
   if (problems.length) throw new Error(`circuit ${def.id}: ${problems.join('; ')}`);
@@ -73,9 +64,8 @@ export function buildCircuit(def: CircuitDef): CircuitLayout {
   // Rotate the loop so it BEGINS at the start cell (Track wants start at 0).
   const n = def.cells.length;
   const cells = def.cells.map((_, i) => def.cells[(def.startIndex + i) % n]);
-  const preStartIdx = n - 1; // cell immediately before the start cell, post-rotation
 
-  const pieces: PiecePlacement[] = [];
+  const cornerArcs: CircuitLayout['cornerArcs'] = [];
   const center: Vec2[] = [];
   const STEP = 8; // px between straight samples
   let steps0 = 0; // sample count of the start cell's straight (cell i===0)
@@ -95,11 +85,6 @@ export function buildCircuit(def: CircuitDef): CircuitLayout {
       for (let s = 0; s < steps; s++) {
         center.push({ x: a.x + (d[0] * cellPx * s) / steps, y: a.y + (d[1] * cellPx * s) / steps });
       }
-      // The pre-start straight gets the starting-grid art INSTEAD of a plain
-      // road tile (not in addition — an extra overlapping tile stamped later
-      // would cover the grid markings).
-      const key = i === 0 ? 'roadStart' : i === preStartIdx ? 'roadStartPositions' : 'roadStraight';
-      pieces.push({ key, x: cc.x, y: cc.y, rot: straightRot(dOut) });
     } else {
       // corner: quarter arc, radius cellPx/2, centered on the shared corner
       const eIn = DIRS[(dIn + 2) % 4]; // toward entry edge
@@ -115,18 +100,16 @@ export function buildCircuit(def: CircuitDef): CircuitLayout {
         const ang = a0 + (sweep * s) / SEGS;
         center.push({ x: k.x + (Math.cos(ang) * cellPx) / 2, y: k.y + (Math.sin(ang) * cellPx) / 2 });
       }
-      pieces.push({ key: 'roadCornerSmall', x: cc.x, y: cc.y, rot: CORNER_ROT[edgePair((dIn + 2) % 4, dOut)] });
+      cornerArcs.push({ k, r: cellPx / 2, a0, a1: a0 + sweep });
     }
   }
 
-  // The painted start/finish art (roadStart.png) is a band across the tile
-  // CENTER, but center[0] above is the start cell's ENTRY edge (half a cell
-  // before the art). Rotate the closed loop so index 0 lands at the start
-  // cell's center instead, so Track's start line matches the painted line.
+  // center[0] is the start cell's ENTRY edge; rotate the closed loop so the
+  // start/finish line sits at the start cell's center.
   const k = Math.floor(steps0 / 2);
   const rotated = center.slice(k).concat(center.slice(0, k));
 
-  const halfWidth = (cellPx * KIT.roadSurfaceFrac) / 2;
+  const halfWidth = (cellPx * ROAD_FRAC) / 2;
   const track = new Track(rotated, halfWidth);
   const deco: PiecePlacement[] = def.deco.map((d) => ({
     key: d.key,
@@ -134,5 +117,5 @@ export function buildCircuit(def: CircuitDef): CircuitLayout {
     y: originY + (d.cell[1] + 0.5) * cellPx,
     rot: d.rot ?? 0,
   }));
-  return { track, cellPx, pieces, deco };
+  return { track, cellPx, cornerArcs, deco };
 }

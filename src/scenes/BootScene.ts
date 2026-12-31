@@ -10,24 +10,12 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload(): void {
-    // Kenney Racing Pack (CC0) — cars.
-    this.load.setPath('assets/kenney');
-    this.load.image('car-yellow', 'car-yellow.png');
-    this.load.image('car-green', 'car-green.png');
-    this.load.image('car-blue', 'car-blue.png');
-    this.load.image('car-red', 'car-red.png');
-
-    // Kenney Racing Kit (CC0) — top-down road tiles + track-side deco, rendered
-    // by the kit pipeline (Task 1). Key = filename without extension.
-    this.load.setPath('assets/kit');
-    const kitKeys = [
-      'barrierRed', 'barrierWhite', 'billboard', 'billboardLow', 'grandStand',
-      'grandStandAwning', 'grandStandCovered', 'lightColored', 'lightPostModern',
-      'pitsGarage', 'pitsOffice', 'pylon', 'roadCornerSmall',
-      'roadStart', 'roadStartPositions', 'roadStraight', 'tentLong',
-      'tentRoofDouble', 'treeLarge', 'treeSmall',
-    ];
-    for (const key of kitKeys) this.load.image(key, `${key}.png`);
+    // Realistic asset set (credits: CREDITS.md). Key = filename without extension.
+    this.load.setPath('assets/real');
+    for (const key of ['car-yellow', 'car-green', 'car-blue', 'car-red', 'tyrewall', 'cone', 'grandstand', 'tree1', 'tree2', 'tree3', 'tree4']) {
+      this.load.image(key, `${key}.png`);
+    }
+    for (const key of ['asphalt', 'grass', 'gravel']) this.load.image(key, `${key}.jpg`);
   }
 
   async create(): Promise<void> {

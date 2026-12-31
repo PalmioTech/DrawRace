@@ -6,8 +6,8 @@ Working name **"Project Racing"**. Repo: https://github.com/PalmioTech/DrawRace 
 Original mobile draw-to-race arcade game (inspired by DrawRace, not a clone). The
 player draws a trajectory with their finger; the car replays it. Finger speed =
 throttle. Top-down, touch-only, landscape, 60fps. Styled as a **top-down rally**
-using top-down PNGs rendered from the Kenney Racing Kit (asphalt road tiles,
-grandstands, billboards, trees, barriers), Reckless-Racing-like.
+with realistic textures and top-down renders (`public/assets/real/`),
+Reckless-Racing-like.
 
 ## Stack & how to run
 - **Phaser 3 + TypeScript + Vite**. No React.
@@ -25,9 +25,8 @@ grandstands, billboards, trees, barriers), Reckless-Racing-like.
   `pointAt`/`tangentAt`, borders, start line; takes an already-built centerline,
   does no fitting/spline-sampling of its own), `CircuitTrack.ts` (`buildCircuit(def)`
   walks a `CircuitDef`'s 4-connected grid-cell loop into a `CircuitLayout`: the
-  `Track` centerline plus every kit-tile `PiecePlacement` and circuit `deco`
-  placement, auto-tiled from cell adjacency — straight/corner/start pieces and
-  rotations are derived, not authored by hand), `CarStats.ts` (setup loadout→stats).
+  `Track` centerline plus `cornerArcs` and circuit `deco`
+  placements, derived from cell adjacency, not authored by hand), `CarStats.ts` (setup loadout→stats).
 - `src/data/circuits.ts` = the 3 track definitions (`CIRCUITS`: `ovale` easy,
   `esse` medium, `serpente` hard) — each a `CircuitDef` (grid-cell loop, start
   index, trackside `deco` list). Add a track by adding a `CircuitDef` here;
@@ -37,27 +36,13 @@ grandstands, billboards, trees, barriers), Reckless-Racing-like.
   per human via the Phaser **registry** key `raceBuild` (RaceBuild type, carries
   `trackId`). Menu's PISTA row picks the circuit; Draw/Race resolve it from
   `CIRCUITS` by id.
-- `src/ui/` = `TrackView.ts` (**v3**: bakes a `CircuitLayout` — ground fill, kit
-  road/deco tile PNGs, scattered trees — into one `RenderTexture`; no more
-  procedural dirt-road drawing), `Hud.ts` (circular lap badge + timer + live
+- `src/ui/` = `TrackView.ts` (**v4**: paints a `CircuitLayout` — textured road ribbon,
+  kerbs, start paint, trees, deco — once into one canvas texture), `Hud.ts` (circular lap badge + timer + live
   standings overlay), `Button.ts`, `theme.ts` (fonts/glow/colors helpers).
 - `src/config/constants.ts` = **all tuning** (CAR physics, DRAW, SMOOTH, SETUP,
-  STAT_SCALING, COLORS, PLAY_AREA, fonts). Tune feel here first. `src/config/kit.ts`
-  = Kenney Racing Kit render constants (`pxPerUnit`, `roadSurfaceFrac`, corner
-  rotation table, canonical-orientation notes).
+  STAT_SCALING, COLORS, PLAY_AREA, fonts). Tune feel here first. `src/config/real.ts`
+  = realistic sprite constants (`pxPerUnit`; asset licenses in `CREDITS.md`).
 - Specs in `docs/superpowers/specs/` (MVP + car-setup design).
-
-### Kit asset pipeline (one-off, not in the repo)
-The 21 top-down PNGs in `public/assets/kit/` (roads, grandstands, billboards,
-barriers, lights, trees, pylons, tents) were rendered once from the Kenney
-Racing Kit's GLB models via a temporary `public/kit-render.html` (three.js,
-`OrthographicCamera` straight down, per-model bbox → canvas size) driven
-through the browser, then the PNGs were saved and the render harness deleted.
-That pipeline is **not part of this repo** — to add a new kit model, recreate
-the same one-off render step (see `.superpowers/sdd/2026-09-21-kenney-kit-circuits/task-1-report.md`
-for the exact method and measured constants). The flag models (thin, edge-on
-from directly above) rendered as illegible gray blobs and were dropped; so was
-the duplicate `pitsGarageClosed`.
 
 ## Current progress (all done + verified)
 - Core loop: draw 3 laps (finger-speed throttle) → race → result. Modes: vs Computer
@@ -76,13 +61,9 @@ the duplicate `pitsGarageClosed`.
   finish line, inside the track** (not a hard stop).
 - Car **setup** before drawing: 6-point budget across Grip/Speed/Brake/Accel/Offroad
   (`SetupScene`), AI gets auto loadout by difficulty. Saved to localStorage.
-- **Car sprites** (yellow/green/blue/red PNGs in `public/assets/cars/`), rotated to heading.
-- **Rally visuals**: `TrackView` v3 bakes Kenney-Racing-Kit top-down PNGs (asphalt
-  road tiles auto-tiled to each circuit's grid, grandstands, billboards, barriers,
-  lights, pylons, tents, scattered trees) into one `RenderTexture`, on a flat
-  verge-color ground fill (chosen to be seamless against the kit tiles' own baked
-  grass edge — plain pack `grass.png` showed a color seam, see task-4 report);
-  start marker = the kit's own start-line art. Fonts = Saira.
+- **Car sprites** and all track art in `public/assets/real/`, rotated to heading.
+- **Visuals**: `TrackView` v4 paints grass, gravel traps, textured asphalt ribbon,
+  kerbs, start paint, trees and deco once into a single canvas texture.
 - Full-screen track; HUD is a floating top-left overlay.
 - localStorage save (best times **per track**, settings, last loadout), schema v2.
 
@@ -121,8 +102,7 @@ the duplicate `pitsGarageClosed`.
   AI in `AIDriver.ts` PARAMS. Finish anim: `CAR.finishDuration/finishBulge`.
 - Content (post-MVP, see spec "OUT"): campaign/progression, more tracks/biomes, unlockable
   cars, cosmetics, power-ups/nitro, track editor, replays, audio.
-- Visual polish options the user may want: higher-res/photoreal ground and road
-  textures (currently Kenney kit renders); muted stat colors; more circuits (add a
+- Visual polish options the user may want: muted stat colors; more circuits (add a
   `CircuitDef` to `data/circuits.ts`).
 - Bundle is ~1.5MB (Phaser) — fine; could code-split later.
 - Dev hooks in `main.ts` are DEV-guarded; remove or keep before any production release.
