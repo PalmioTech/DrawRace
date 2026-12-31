@@ -95,7 +95,10 @@ export class RaceScene extends Phaser.Scene {
   }
 
   private addTurboButton(car: Car): void {
-    const disc = this.add.circle(0, 0, TURBO_R, COLORS.bg, 0.85).setInteractive();
+    // Round hit area, 10px wider than the disc for thumbs. Its frame starts at
+    // the disc's top-left corner, so the centre is (R, R).
+    const hit = new Phaser.Geom.Circle(TURBO_R, TURBO_R, TURBO_R + 10);
+    const disc = this.add.circle(0, 0, TURBO_R, COLORS.bg, 0.85).setInteractive(hit, Phaser.Geom.Circle.Contains);
     // The pause dim isn't interactive, so taps fall through it: guard here.
     disc.on('pointerdown', () => {
       if (!this.paused) car.fireTurbo();
