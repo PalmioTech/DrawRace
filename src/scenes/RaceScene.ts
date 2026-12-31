@@ -1,10 +1,11 @@
 /**
  * Race phase. Runs the fixed-timestep RaceEngine and renders the cars, their
- * neon trails and slide/off-track feedback. No player input during the race —
- * the cars replay their drawn (or AI) trajectories for all LAPS laps.
+ * neon trails and slide/off-track feedback. The cars replay their drawn (or AI)
+ * trajectories for all LAPS laps; the only race input is the turbo button
+ * (vs COMPUTER).
  */
 import Phaser from 'phaser';
-import { COLORS, DESIGN, DRIFT, LAPS, CAR_TEXTURES, CAR_SPRITE_LEN } from '../config/constants';
+import { COLORS, DESIGN, DRIFT, LAPS, CAR_TEXTURES, CAR_SPRITE_LEN, TURBO } from '../config/constants';
 import type { RaceConfig, Vec2 } from '../core/types';
 import type { CircuitLayout } from '../core/CircuitTrack';
 import type { Car } from '../core/CarSim';
@@ -14,6 +15,7 @@ import { Hud } from '../ui/Hud';
 import { makeButton } from '../ui/Button';
 import { displayStyle, glow, hex } from '../ui/theme';
 const TRAIL = 14;
+const TURBO_R = 56;
 
 interface RaceData {
   layout: CircuitLayout;
@@ -36,6 +38,8 @@ export class RaceScene extends Phaser.Scene {
   private done = false;
   private paused = false;
   private pauseUI?: Phaser.GameObjects.Container;
+  /** Turbo button + charge meter; only set in vs COMPUTER races. */
+  private turbo?: { car: Car; root: Phaser.GameObjects.Container; ring: Phaser.GameObjects.Graphics };
 
   constructor() {
     super('Race');
@@ -82,8 +86,45 @@ export class RaceScene extends Phaser.Scene {
     // Pause button, top-right (HUD floats top-left).
     makeButton(this, DESIGN.width - 52, 48, 60, 60, 'II', () => this.togglePause(), COLORS.panelBorder).setDepth(210);
 
+    this.turbo = undefined;
+    const human = cars.find((c) => c.kind === 'human');
+    if (this.payload.config.mode === 'ai' && human) this.addTurboButton(human);
+
     // 3-2-1-GO countdown, then release the cars.
     this.countdown();
+  }
+
+  private addTurboButton(car: Car): void {
+    const disc = this.add.circle(0, 0, TURBO_R, COLORS.bg, 0.85).setInteractive();
+    // The pause dim isn't interactive, so taps fall through it: guard here.
+    disc.on('pointerdown', () => {
+      if (!this.paused) car.fireTurbo();
+    });
+    const label = this.add.text(0, 0, 'TURBO', displayStyle(22, COLORS.textPrimary, '900')).setOrigin(0.5);
+    const ring = this.add.graphics();
+    const root = this.add
+      .container(DESIGN.width - 84, DESIGN.height - 84, [disc, ring, label])
+      .setName('turbo')
+      .setDepth(210);
+    this.turbo = { car, root, ring };
+    this.drawTurbo();
+  }
+
+  /** Ring-arc meter: sweep = charge, bright + opaque once it can be fired. */
+  private drawTurbo(): void {
+    if (!this.turbo) return;
+    const { car, root, ring } = this.turbo;
+    const ready = car.turboCharge >= TURBO.minFireCharge;
+    ring.clear();
+    ring.lineStyle(8, COLORS.panelBorder, 1);
+    ring.strokeCircle(0, 0, TURBO_R - 6);
+    if (car.turboCharge > 0) {
+      ring.lineStyle(8, ready ? COLORS.accent : COLORS.trackBorder, ready ? 1 : 0.5);
+      ring.beginPath();
+      ring.arc(0, 0, TURBO_R - 6, -Math.PI / 2, -Math.PI / 2 + car.turboCharge * Math.PI * 2);
+      ring.strokePath();
+    }
+    root.setAlpha(ready ? 1 : 0.45);
   }
 
   /** Pause overlay: freezes sim + countdown, offers resume / exit to menu. */
@@ -139,6 +180,7 @@ export class RaceScene extends Phaser.Scene {
   update(_time: number, delta: number): void {
     if (this.paused) return; // frozen frame stays on screen
     this.renderCars();
+    this.drawTurbo();
     if (!this.started || this.done) return;
 
     const ongoing = this.engine.update(delta / 1000);
@@ -179,14 +221,14 @@ export class RaceScene extends Phaser.Scene {
       }
 
       // Slide / off-track spark ring under the car.
-      if (car.sliding || car.offTrack) {
+      if (car.sliding || car.offTrack || car.spinning) {
         g.fillStyle(car.offTrack ? COLORS.accent : 0xffffff, 0.4);
         g.fillCircle(px, py, CAR_SPRITE_LEN * 0.5 + 4);
       }
 
-      // Tire marks: while sliding, stamp the two rear wheels into the
+      // Tire marks: while sliding or spinning out, stamp the two rear wheels into the
       // persistent layer (rear axle = behind the heading, wheels at ±track/2).
-      if (car.sliding && this.started) {
+      if ((car.sliding || car.spinning) && this.started) {
         const rx = px - dx * DRIFT.skidRearOffset;
         const ry = py - dy * DRIFT.skidRearOffset;
         const sg = this.skidG;
