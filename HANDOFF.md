@@ -62,8 +62,19 @@ Reckless-Racing-like.
 - Car **setup** before drawing: 6-point budget across Grip/Speed/Brake/Accel/Offroad
   (`SetupScene`), AI gets auto loadout by difficulty. Saved to localStorage.
 - **Car sprites** and all track art in `public/assets/real/`, rotated to heading.
-- **Visuals**: `TrackView` v4 paints grass, gravel traps, textured asphalt ribbon,
-  kerbs, start paint, trees and deco once into a single canvas texture.
+- **Visuals**: `TrackView` v4 paints grass, gravel traps, textured asphalt ribbon
+  (stroked from `track.center`), procedural red/white kerbs (from `cornerArcs`), start
+  paint, trees and deco once into a single canvas texture (`track-bg`).
+- **Art pipeline**: `public/assets/real/` = CC0 tileable textures (1024px JPG) plus
+  top-down PNG renders of 3D models at a shared px/m (`REAL.pxPerUnit`), cars nose-up.
+  The render page and source models were temporary and are not in the repo; to add a
+  sprite, render it top-down at the same scale and credit it. No pit garage sprite.
+- **Turbo** (DR2 style; numbers in `TURBO`, logic in `CarSim`): the meter charges while
+  braking or cornering on tarmac. Firing (needs >= 25%) boosts above the drawn speed,
+  and while boosting the corner slide is computed from the actual speed. Firing where
+  curvature is high spins the car for 1.5s. AI auto-fires deterministically (meter
+  >= 85% and a clear straight ahead). Human button exists **only vs Computer**, not
+  Hotseat.
 - Full-screen track; HUD is a floating top-left overlay.
 - localStorage save (best times **per track**, settings, last loadout), schema v2.
 
@@ -73,7 +84,8 @@ Reckless-Racing-like.
   `__smoke(circuitIndex = 0)` (AI race on `CIRCUITS[circuitIndex]` — pass 0/1/2 to
   smoke-test each circuit), `__circuitTest` (structural validation of all `CIRCUITS`),
   `__jitterTest` (noisy stroke → flip rate; target ~0), `__slideTest(dtMs)` (slide vs
-  finger speed), `__elimTest`, `__statsTest`, `__recorderTest`, `__raceDemo`. Use
+  finger speed), `__elimTest`, `__statsTest`, `__recorderTest`, `__raceDemo`,
+  `__turboTest` (charge, boost, spin-out, guards, AI auto-fire). Use
   these instead of guessing.
 - Drift stability: smooth/continuous gates (corner factor × over-speed factor, both
   0..1) + low-pass render position + signed smoothed curvature → no bouncing (flip ~0).
@@ -101,12 +113,15 @@ Reckless-Racing-like.
   `cornerSlideMin/Full`, `driftSpeedMargin/CornerMin`, `maxLatAccel`, `DRAW.speedGain/smoothWindow`,
   AI in `AIDriver.ts` PARAMS. Finish anim: `CAR.finishDuration/finishBulge`.
 - Content (post-MVP, see spec "OUT"): campaign/progression, more tracks/biomes, unlockable
-  cars, cosmetics, power-ups/nitro, track editor, replays, audio.
+  cars, cosmetics, power-ups, track editor, replays, audio.
 - Visual polish options the user may want: muted stat colors; more circuits (add a
   `CircuitDef` to `data/circuits.ts`).
 - Bundle is ~1.5MB (Phaser) — fine; could code-split later.
 - Dev hooks in `main.ts` are DEV-guarded; remove or keep before any production release.
 
 ## Notes
+- **Asset licensing**: some sprites are CC-BY 4.0, so attribution is mandatory. Keep
+  `CREDITS.md` and the in-game overlay (Settings → CREDITS, `CREDITS_TEXT` in
+  `SettingsScene.ts`) in sync when adding or swapping assets.
 - Git identity for commits in this env: `-c user.name="PalmioTech" -c user.email="dev@pecas.it"`.
 - Commit/push only when asked (user has been asking each time).
