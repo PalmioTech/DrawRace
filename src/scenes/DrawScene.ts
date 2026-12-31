@@ -183,12 +183,20 @@ export class DrawScene extends Phaser.Scene {
     const raw = this.recorder.getRaw();
     this.lineG.clear();
     const n = raw.length;
-    for (let i = 1; i < n; i++) {
+    // Pass 0 = light casing under the whole stroke (so even the dark slow color
+    // reads on asphalt), pass 1 = speed color. Two passes keep a segment's
+    // casing from covering its neighbour's color.
+    for (let pass = 0; pass < 2; pass++) for (let i = 1; i < n; i++) {
       const age = n - 1 - i; // 0 = newest
       const fade = 1 - age / DRAW.fadeSegments;
       if (fade <= 0) continue; // older than the visible window
       const a = raw[i - 1];
       const b = raw[i];
+      if (pass === 0) {
+        this.lineG.lineStyle(12, 0xf2f0ea, 0.85 * fade);
+        this.lineG.lineBetween(a.x, a.y, b.x, b.y);
+        continue;
+      }
       const d = Math.hypot(b.x - a.x, b.y - a.y);
       const dt = Math.max(1, b.t - a.t);
       const speed = (d / dt) * 1000; // px/s
