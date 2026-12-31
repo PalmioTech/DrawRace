@@ -142,6 +142,22 @@ export const DRIFT = {
   skidWidth: 5.5,
 } as const;
 
+/** Manual turbo (DR2 style): meter charges braking/cornering; firing it in a
+ * tight corner spins the car out. Starting values, to be feel-tuned. */
+export const TURBO = {
+  chargeRate: 0.22,
+  drainTime: 1.6,
+  boostAccel: 1400,
+  boostMaxSpeedMult: 1.45,
+  spinCurvMin: 0.006,
+  spinDuration: 1.1,
+  spinSpeedMult: 1.0,
+  minFireCharge: 0.25,
+  aiFireCharge: 0.85,
+  aiLookaheadPx: 260,
+  aiCurvMax: 0.003,
+} as const;
+
 /** Pre-race car setup: point budget + max level per stat. */
 export const SETUP = {
   budget: 6,

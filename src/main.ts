@@ -18,7 +18,7 @@ import { buildAITrajectory } from './core/AIDriver';
 import { buildHumanTrajectory } from './core/SpeedProfile';
 import { baseStats, resolveStats, aiLoadout, loadoutTotal, STAT_KEYS } from './core/CarStats';
 import { PathRecorder } from './core/PathRecorder';
-import { PATH_SPACING, LAPS, CAR, SETUP } from './config/constants';
+import { PATH_SPACING, LAPS, CAR, SETUP, TURBO } from './config/constants';
 import type { Difficulty, Loadout } from './core/types';
 import { CIRCUITS } from './data/circuits';
 import { buildCircuit, validateCircuit } from './core/CircuitTrack';
@@ -66,6 +66,7 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
     __statsTest: () => unknown;
     __slideTest: (dtMs: number) => unknown;
     __circuitTest: () => unknown;
+    __turboTest: () => unknown;
   };
   w.__game = game;
   // Verify stat resolution + AI loadout validity.
@@ -326,6 +327,98 @@ if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) {
         progress: Math.round(e.car.raceProgress(track)),
       })),
       trackLen: Math.round(track.length),
+    };
+  };
+  // Turbo rules: charge, boost, spin-out, guards, AI auto-fire.
+  w.__turboTest = () => {
+    const track = buildCircuit(CIRCUITS[0]).track;
+    const ai = buildAITrajectory(track, 'normal', 100, baseStats());
+    // Controlled input: the same on-track line, with forced curvature/speed.
+    const flat = (curv: number, speed = 300) => ({
+      ...ai,
+      curvatures: ai.points.map(() => curv),
+      speeds: ai.points.map(() => speed),
+    });
+    const make = (traj = ai, kind: 'ai' | 'human' = 'human') =>
+      new Car(0, kind, 'T', 0xffffff, traj, track, baseStats());
+    let frame = 0;
+    const run = (car: Car, n: number) => {
+      for (let i = 0; i < n; i++) car.update(1 / 60, track, ++frame / 60);
+    };
+    const finish = (car: Car, each?: (c: Car, i: number) => void) => {
+      for (let i = 0; i < 60 * 120 && !car.finished; i++) {
+        each?.(car, i);
+        car.update(1 / 60, track, i / 60);
+      }
+      return car.finished ? car.finishTime : Infinity;
+    };
+
+    const corner = make(flat(0.005));
+    const straight = make(flat(0));
+    run(corner, 180);
+    run(straight, 180);
+
+    const boost = make(flat(0));
+    run(boost, 90);
+    const cap = boost.speed;
+    boost.turboCharge = 1;
+    boost.fireTurbo();
+    let top = 0;
+    while (boost.turboActive) {
+      run(boost, 1);
+      top = Math.max(top, boost.speed);
+    }
+
+    // Fire in a tight corner of the real line (first one that leads onto a fast exit).
+    let spun = false;
+    const control = finish(make());
+    const spinTime = finish(make(), (c) => {
+      const s = (c as unknown as { s: number }).s;
+      const at = (px: number) => Math.abs(ai.curvatures[Math.round((s + px) / ai.spacing)] ?? 0);
+      if (spun || at(0) < TURBO.spinCurvMin || at(150) >= TURBO.aiCurvMax) return;
+      c.turboCharge = 1;
+      c.fireTurbo();
+      spun = c.spinning;
+    });
+
+    const empty = make(flat(0));
+    empty.fireTurbo();
+
+    const boostFrames = (refire: boolean) => {
+      const c = make(flat(0));
+      c.turboCharge = 1;
+      c.fireTurbo();
+      let n = 0;
+      while (c.turboActive && n < 600) {
+        if (refire && n === 30) {
+          c.turboCharge = 1;
+          c.fireTurbo();
+        }
+        run(c, 1);
+        n++;
+      }
+      return n;
+    };
+
+    const done = make(flat(0));
+    const peek = done as unknown as { finishing: boolean };
+    while (!peek.finishing && frame < 60 * 600) run(done, 1);
+    done.turboCharge = 1;
+    done.fireTurbo();
+
+    const withTurbo = finish(make(ai, 'ai'));
+    const without = finish(make(ai, 'ai'), (c) => (c.turboCharge = 0));
+
+    return {
+      chargesInCorners: corner.turboCharge > straight.turboCharge,
+      boostBeatsCap: top > cap + 1,
+      hairpinFireSpins: spun && spinTime >= control + 1,
+      emptyMeterNoop: !empty.turboActive && !empty.spinning,
+      noStack: boostFrames(true) === boostFrames(false),
+      noFireAfterFinish: peek.finishing && !done.turboActive && !done.spinning && done.turboCharge === 1,
+      aiTurboHelps: without - withTurbo >= 0.3,
+      spinLossS: +(spinTime - control).toFixed(2),
+      aiGainS: +(without - withTurbo).toFixed(2),
     };
   };
   // Verify all circuit definitions pass structural validation.

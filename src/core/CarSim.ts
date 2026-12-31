@@ -9,7 +9,7 @@
  */
 import type { Trajectory, Vec2, RacerKind, CarStats } from './types';
 import type { Track } from './Track';
-import { CAR, DRIFT, LAPS } from '../config/constants';
+import { CAR, DRIFT, LAPS, TURBO } from '../config/constants';
 import { perp, normalize, sub, add, scale, segmentsIntersect } from './Geometry';
 
 export class Car {
@@ -69,6 +69,14 @@ export class Car {
   /** True while off the drivable surface this tick (for FX). */
   offTrack = false;
 
+  /** Turbo meter 0..1. */
+  turboCharge = 0;
+  turboActive = false;
+  /** Spinning out after firing the turbo in a tight corner (for FX). */
+  spinning = false;
+  private boostMeter = 0;
+  private spinTimer = 0;
+
   constructor(
     id: number,
     kind: RacerKind,
@@ -110,6 +118,32 @@ export class Car {
     return { p, target, curv, tangent };
   }
 
+  /** Spend the turbo meter: boost, or spin out if the corner here is too tight. */
+  fireTurbo(): void {
+    if (this.finishing || this.finished || this.spinning || this.turboActive) return;
+    if (this.turboCharge < TURBO.minFireCharge || this.traj.points.length < 2) return;
+    if (Math.abs(this.sampleAt(this.s).curv) >= TURBO.spinCurvMin) {
+      this.spinning = true;
+      this.spinTimer = TURBO.spinDuration;
+    } else {
+      this.turboActive = true;
+      this.boostMeter = this.turboCharge;
+    }
+    this.turboCharge = 0;
+  }
+
+  /** AI fires a charged turbo only with a clear straight ahead (deterministic). */
+  private aiTurbo(): void {
+    if (this.turboCharge < TURBO.aiFireCharge) return;
+    const { curvatures, spacing } = this.traj;
+    const from = Math.round(this.s / spacing);
+    const to = Math.min(curvatures.length - 1, from + Math.ceil(TURBO.aiLookaheadPx / spacing));
+    for (let i = from; i <= to; i++) {
+      if (Math.abs(curvatures[i]) >= TURBO.aiCurvMax) return;
+    }
+    this.fireTurbo();
+  }
+
   /** Advance one fixed timestep. */
   update(dt: number, track: Track, time: number): void {
     this.prevRenderPos = { ...this.pos };
@@ -120,7 +154,10 @@ export class Car {
       return;
     }
 
+    if (this.kind === 'ai') this.aiTurbo();
+
     const st = this.stats;
+    const prevSpeed = this.speed;
     const { p, target, curv, tangent } = this.sampleAt(this.s);
 
     // --- Corner grip limit: vmax = sqrt(latAccel / |curvature|) -----------
@@ -152,7 +189,8 @@ export class Car {
       0,
       Math.min(1, (curvAbs - CAR.cornerSlideMin) / (CAR.cornerSlideFull - CAR.cornerSlideMin)),
     );
-    const excess = Math.max(0, target - cornerMax);
+    // Boosting, the slide comes from the ACTUAL speed, not the drawn one.
+    const excess = Math.max(0, (this.turboActive ? this.speed : target) - cornerMax);
     const overMargin = CAR.driftSpeedMargin + cornerMax * 0.06;
     // SMOOTH gates (0..1) instead of on/off, so the drift fades in/out without
     // stuttering near the thresholds.
@@ -171,14 +209,26 @@ export class Car {
     this.slide += (slideTarget - this.slide) * Math.min(1, rate * dt);
 
     // Accelerate / brake toward the effective target.
-    if (this.speed < effTarget) {
-      this.speed = Math.min(effTarget, this.speed + st.accel * dt);
+    const cap = this.turboActive ? effTarget * TURBO.boostMaxSpeedMult : effTarget;
+    if (this.speed < cap) {
+      const accel = this.turboActive ? TURBO.boostAccel : st.accel;
+      this.speed = Math.min(cap, this.speed + accel * dt);
     } else {
       // Gentle braking onto grass; harder brake when overcooking a corner.
       const brake = this.offTrack ? CAR.offTrackBrake : st.brake * (this.sliding ? 1.9 : 1);
-      this.speed = Math.max(effTarget, this.speed - brake * dt);
+      this.speed = Math.max(cap, this.speed - brake * dt);
     }
     this.speed = Math.max(this.offTrack ? st.offTrackMinSpeed : st.minSpeed, this.speed);
+    if (this.spinning) this.speed = TURBO.spinSpeedMult * st.minSpeed;
+
+    if (this.turboActive) {
+      this.boostMeter -= dt / TURBO.drainTime;
+      if (this.boostMeter <= 0) this.turboActive = false;
+    }
+    // Braking or cornering on the tarmac charges the meter.
+    if (!this.offTrack && (this.speed < prevSpeed || curvAbs >= CAR.cornerSlideMin)) {
+      this.turboCharge = Math.min(1, this.turboCharge + TURBO.chargeRate * dt);
+    }
 
     // Advance along the trajectory.
     this.s += this.speed * dt;
@@ -198,8 +248,15 @@ export class Car {
     const yawAcc = DRIFT.yawSpring * (yawTarget - this.yaw) - DRIFT.yawDamping * this.yawVel;
     this.yawVel += yawAcc * dt;
     this.yaw += this.yawVel * dt;
-    const ca = Math.cos(this.yaw);
-    const sa = Math.sin(this.yaw);
+    // Spin-out: one full turn on top of the path tangent, instead of drift yaw.
+    let heading = this.yaw;
+    if (this.spinning) {
+      this.spinTimer = Math.max(0, this.spinTimer - dt);
+      heading = 2 * Math.PI * (1 - this.spinTimer / TURBO.spinDuration);
+      if (this.spinTimer <= 0) this.spinning = false;
+    }
+    const ca = Math.cos(heading);
+    const sa = Math.sin(heading);
     this.dir = { x: tangent.x * ca - tangent.y * sa, y: tangent.x * sa + tangent.y * ca };
 
     // Update centerline progress for ranking / lap display.
@@ -224,6 +281,7 @@ export class Car {
     // (the car keeps moving and drifts instead of freezing on the line).
     if (this.crossings >= LAPS || this.s >= this.traj.length) {
       this.finishing = true;
+      this.turboActive = this.spinning = false;
       this.finishTime = time;
       // Bulge the slide toward the track INTERIOR (the side the car is NOT on),
       // so the celebratory arc curves inward and never off the outer edge.
