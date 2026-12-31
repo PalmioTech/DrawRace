@@ -124,4 +124,4 @@ Reckless-Racing-like.
   `CREDITS.md` and the in-game overlay (Settings → CREDITS, `CREDITS_TEXT` in
   `SettingsScene.ts`) in sync when adding or swapping assets.
 - Git identity for commits in this env: `-c user.name="PalmioTech" -c user.email="dev@pecas.it"`.
-- Commit/push only when asked (user has been asking each time).
+- Commit after every change and push to `origin main` immediately (standing rule, no asking). Use the git identity above.
