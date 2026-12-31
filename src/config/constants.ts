@@ -150,7 +150,7 @@ export const TURBO = {
   boostAccel: 1400,
   boostMaxSpeedMult: 1.45,
   spinCurvMin: 0.006,
-  spinDuration: 1.1,
+  spinDuration: 1.5,
   spinSpeedMult: 1.0,
   minFireCharge: 0.25,
   aiFireCharge: 0.85,
