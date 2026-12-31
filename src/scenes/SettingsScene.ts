@@ -5,7 +5,7 @@
 import Phaser from 'phaser';
 import { COLORS, DESIGN } from '../config/constants';
 import { makeButton, type Button } from '../ui/Button';
-import { addBackground, displayStyle, bodyStyle, glow } from '../ui/theme';
+import { addBackground, displayStyle, bodyStyle } from '../ui/theme';
 import { save } from '../data/SaveManager';
 
 const CREDITS_TEXT = [
@@ -38,10 +38,10 @@ export class SettingsScene extends Phaser.Scene {
     addBackground(this);
 
     const title = this.add
-      .text(cx, 70, 'IMPOSTAZIONI', displayStyle(46, COLORS.trackBorder, '900'))
+      .text(cx, 70, 'IMPOSTAZIONI', displayStyle(46, COLORS.red, '900'))
       .setOrigin(0.5);
     title.setLetterSpacing?.(5);
-    glow(title, COLORS.trackBorder, 1.2);
+    title.setShadow(0, 3, '#00000033', 2);
 
     this.add
       .text(cx, 190, 'AUDIO', bodyStyle(18, COLORS.textDim, '700'))
@@ -87,7 +87,7 @@ export class SettingsScene extends Phaser.Scene {
     const cx = width / 2;
     // Interactive dim rect swallows taps meant for the buttons underneath.
     const dim = this.add.rectangle(0, 0, width, height, COLORS.bg, 0.97).setOrigin(0).setInteractive();
-    const title = this.add.text(cx, 70, 'CREDITS', displayStyle(40, COLORS.trackBorder, '900')).setOrigin(0.5);
+    const title = this.add.text(cx, 70, 'CREDITS', displayStyle(40, COLORS.textPrimary, '900')).setOrigin(0.5);
     const body = this.add
       .text(cx, 350, CREDITS_TEXT, { ...bodyStyle(19, COLORS.textPrimary), align: 'center', lineSpacing: 5 })
       .setOrigin(0.5);

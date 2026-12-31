@@ -17,7 +17,7 @@ import { resolveStats, aiLoadout } from '../core/CarStats';
 import { Car } from '../core/CarSim';
 import { drawTrack } from '../ui/TrackView';
 import { makeButton, type Button } from '../ui/Button';
-import { displayStyle, bodyStyle, glow, hex } from '../ui/theme';
+import { displayStyle, bodyStyle, hex, showBanner } from '../ui/theme';
 const lerpColor = (a: number, b: number, t: number) =>
   Phaser.Display.Color.Interpolate.ColorWithColor(
     Phaser.Display.Color.IntegerToColor(a),
@@ -65,17 +65,19 @@ export class DrawScene extends Phaser.Scene {
     // car begins and where to start drawing.
     this.drawStartMarker();
 
+    // DR2-style: bold white text with a hard shadow straight over the track.
     this.title = this.add
-      .text(DESIGN.width / 2, 22, '', displayStyle(30, COLORS.textPrimary, '700'))
+      .text(DESIGN.width / 2, 22, '', displayStyle(30, COLORS.textPrimary, '800'))
       .setOrigin(0.5, 0)
       .setDepth(50);
-    glow(this.title, COLORS.trackBorder, 0.8);
+    this.title.setShadow(0, 2, '#000000aa', 3);
     this.hint = this.add
-      .text(DESIGN.width / 2, 66, '', bodyStyle(20, COLORS.textDim, '600'))
+      .text(DESIGN.width / 2, 66, '', bodyStyle(21, COLORS.textPrimary, '700'))
       .setOrigin(0.5, 0)
       .setDepth(50);
+    this.hint.setShadow(0, 2, '#000000aa', 3);
 
-    this.redrawBtn = makeButton(this, DESIGN.width / 2 - 110, DESIGN.height - 70, 200, 80, 'REDRAW', () =>
+    this.redrawBtn = makeButton(this, DESIGN.width / 2 - 110, DESIGN.height - 70, 200, 80, 'RIDISEGNA', () =>
       this.resetStroke(),
     );
     this.nextBtn = makeButton(
@@ -84,7 +86,7 @@ export class DrawScene extends Phaser.Scene {
       DESIGN.height - 70,
       200,
       80,
-      'NEXT',
+      'AVANTI',
       () => this.acceptStroke(),
       COLORS.accent,
     );
@@ -105,7 +107,9 @@ export class DrawScene extends Phaser.Scene {
   private startTurn(): void {
     this.resetStroke();
     const label = CAR_LABELS[this.build.currentHuman] ?? `P${this.build.currentHuman + 1}`;
-    this.title.setText(`${label} — draw your line`);
+    this.title.setText(`${label} — traccia la tua linea`);
+    // DR2's "GET READY TO DRAW" red banner.
+    showBanner(this, 'PREPARATI A DISEGNARE', `${label} — disegna ${LAPS} giri`);
   }
 
   /** Start marker: a dot with direction chevrons showing which way to set off. */
@@ -139,14 +143,14 @@ export class DrawScene extends Phaser.Scene {
     this.drawing = false;
     this.lineG.clear();
     this.setReviewUI(false);
-    this.hint.setText(`start at the white line · draw ${LAPS} laps`);
+    this.hint.setText(`parti dal cerchio bianco · disegna ${LAPS} giri`).setColor(hex(COLORS.textPrimary));
   }
 
   private setReviewUI(review: boolean): void {
     this.redrawBtn.setVisible(review);
     this.nextBtn.setVisible(review);
     const last = this.build.currentHuman === this.build.humanCount - 1;
-    (this.nextBtn.list[1] as Phaser.GameObjects.Text)?.setText(last ? 'RACE' : 'NEXT');
+    (this.nextBtn.list[1] as Phaser.GameObjects.Text)?.setText(last ? 'GARA' : 'AVANTI');
   }
 
   // --- Drawing -------------------------------------------------------------
@@ -163,7 +167,7 @@ export class DrawScene extends Phaser.Scene {
     if (!this.drawing) return;
     const done = this.recorder.add(p.worldX, p.worldY, p.event?.timeStamp ?? performance.now());
     this.redrawPreview();
-    this.hint.setText(`lap ${Math.min(LAPS, this.recorder.lapsCompleted())}/${LAPS}`);
+    this.hint.setText(`giro ${Math.min(LAPS, this.recorder.lapsCompleted())}/${LAPS}`);
     // 3rd lap just closed → stop drawing automatically; no more input accepted.
     if (done) this.onUp();
   }
@@ -214,20 +218,20 @@ export class DrawScene extends Phaser.Scene {
     const laps = this.recorder.lapsCompleted();
     const length = this.recorder.length();
     if (laps < LAPS) {
-      this.hint.setText(`need ${LAPS} laps — got ${laps}. tap to redraw`).setColor(hex(COLORS.accent));
+      this.hint.setText(`servono ${LAPS} giri — fatti ${laps}. tocca per ridisegnare`).setColor(hex(0xffb3ad));
       this.lineG.setAlpha(0.35);
       this.flashRedrawOnly();
       return;
     }
     if (length < DRAW.minStrokeLength) {
-      this.hint.setText('line too short — tap to redraw').setColor(hex(COLORS.accent));
+      this.hint.setText('linea troppo corta — tocca per ridisegnare').setColor(hex(0xffb3ad));
       this.flashRedrawOnly();
       return;
     }
     // Valid: build the trajectory (clamped to this player's car) and review.
     const stats = resolveStats(this.build.humanLoadouts[this.build.currentHuman]);
     this.pendingTraj = buildHumanTrajectory(this.recorder.getRaw(), PATH_SPACING, stats);
-    this.hint.setText('looks good!').setColor(hex(COLORS.trackBorder));
+    this.hint.setText('ottima linea!').setColor(hex(COLORS.turboGreen));
     this.lineG.setAlpha(1);
     this.setReviewUI(true);
   }

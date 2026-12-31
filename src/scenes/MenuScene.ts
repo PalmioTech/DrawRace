@@ -6,7 +6,7 @@ import Phaser from 'phaser';
 import { COLORS, DESIGN, LAPS } from '../config/constants';
 import type { Difficulty, GameMode, RaceConfig, RaceBuild } from '../core/types';
 import { makeButton, type Button } from '../ui/Button';
-import { addBackground, displayStyle, bodyStyle, glow } from '../ui/theme';
+import { addBackground, displayStyle, bodyStyle, drawChevronLogo } from '../ui/theme';
 import { save } from '../data/SaveManager';
 import { CIRCUITS } from '../data/circuits';
 
@@ -32,10 +32,11 @@ export class MenuScene extends Phaser.Scene {
     addBackground(this);
 
     const title = this.add
-      .text(cx, 40, 'PROJECT RACING', displayStyle(54, COLORS.trackBorder, '900'))
+      .text(cx, 40, 'PROJECT RACING', displayStyle(54, COLORS.red, '900'))
       .setOrigin(0.5);
     title.setLetterSpacing?.(6);
-    glow(title, COLORS.trackBorder, 1.4);
+    title.setShadow(0, 3, '#00000033', 2);
+    drawChevronLogo(this, cx - title.width / 2 - 64, 40);
 
     this.bestText = this.add.text(cx, 92, '', bodyStyle(18, COLORS.accent, '700')).setOrigin(0.5);
     this.bestText.setLetterSpacing?.(2);
@@ -81,7 +82,7 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private section(cx: number, y: number, label: string): Phaser.GameObjects.Text {
-    const t = this.add.text(cx, y, label, bodyStyle(18, COLORS.textDim, '700')).setOrigin(0.5);
+    const t = this.add.text(cx, y, `»»» ${label}`, bodyStyle(18, COLORS.red, '800')).setOrigin(0.5);
     t.setLetterSpacing?.(4);
     return t;
   }

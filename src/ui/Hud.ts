@@ -5,7 +5,7 @@
 import Phaser from 'phaser';
 import type { RaceEngine } from '../core/RaceEngine';
 import { COLORS, LAPS, SIDEBAR_W } from '../config/constants';
-import { glow, hex, displayStyle, bodyStyle } from './theme';
+import { hex, displayStyle, bodyStyle } from './theme';
 
 interface Row {
   dot: Phaser.GameObjects.Arc;
@@ -25,68 +25,58 @@ export class Hud {
   private rows: Row[] = [];
 
   constructor(scene: Phaser.Scene, carCount: number) {
-    const headH = 104;
-    const h = headH + 26 + carCount * ROW_H;
+    // DR2 style: no dark panel — bold white text with a hard shadow straight
+    // over the track, like the original's "⟳1/2  ⏱23.17" row.
+    const shadow = (t: Phaser.GameObjects.Text, blur = 3) => {
+      t.setShadow(0, 2, '#000000aa', blur);
+      return t;
+    };
 
-    // Panel.
-    const panel = scene.add.graphics().setDepth(98);
-    panel.fillStyle(COLORS.bg, 0.66);
-    panel.fillRoundedRect(X, Y, W, h, 16);
-    panel.lineStyle(2, COLORS.panelBorder, 0.85);
-    panel.strokeRoundedRect(X, Y, W, h, 16);
+    // --- Lap: circular-arrow icon + big "1/3" ---
+    const icon = scene.add.graphics().setDepth(99);
+    icon.lineStyle(5, 0xffffff, 1);
+    icon.beginPath();
+    icon.arc(X + 22, Y + 26, 14, Phaser.Math.DegToRad(-50), Phaser.Math.DegToRad(230), false);
+    icon.strokePath();
+    // arrowhead on the arc's open end
+    icon.fillStyle(0xffffff, 1);
+    icon.fillTriangle(X + 36, Y + 10, X + 42, Y + 22, X + 28, Y + 20);
+    icon.lineStyle(0, 0, 0);
+    this.lapNum = shadow(
+      scene.add.text(X + 48, Y + 26, `1/${LAPS}`, displayStyle(34, COLORS.textPrimary, '800')).setOrigin(0, 0.5).setDepth(100),
+    );
 
-    // --- Prominent circular LAP badge (top-left) ---
-    const bx = X + 50;
-    const by = Y + 52;
-    const badge = scene.add.graphics().setDepth(99);
-    badge.fillStyle(0x10182c, 1);
-    badge.fillCircle(bx, by, 38);
-    badge.lineStyle(4, COLORS.accent, 1);
-    badge.strokeCircle(bx, by, 38);
-    glow(badge, COLORS.accent, 0.6);
-    scene.add
-      .text(bx, by - 18, 'GIRO', bodyStyle(13, COLORS.textMid, '700'))
-      .setOrigin(0.5)
-      .setDepth(100)
-      .setLetterSpacing?.(2);
-    this.lapNum = scene.add
-      .text(bx, by + 7, `1/${LAPS}`, displayStyle(30, COLORS.textPrimary, '800'))
-      .setOrigin(0.5)
-      .setDepth(100);
+    // --- Timer: stopwatch circle + big time ---
+    const clock = scene.add.graphics().setDepth(99);
+    clock.lineStyle(5, 0xffffff, 1);
+    clock.strokeCircle(X + 148, Y + 28, 14);
+    clock.lineStyle(4, 0xffffff, 1);
+    clock.beginPath();
+    clock.moveTo(X + 148, Y + 28);
+    clock.lineTo(X + 148, Y + 18);
+    clock.strokePath();
+    clock.fillStyle(0xffffff, 1);
+    clock.fillRect(X + 143, Y + 8, 10, 4); // crown
+    this.timeText = shadow(
+      scene.add.text(X + 172, Y + 26, '0.00', displayStyle(34, COLORS.textPrimary, '800')).setOrigin(0, 0.5).setDepth(100),
+    );
 
-    // --- Timer (right of the badge) ---
-    scene.add
-      .text(X + 104, Y + 22, 'TEMPO', bodyStyle(14, COLORS.textMid, '700'))
-      .setDepth(100)
-      .setLetterSpacing?.(3);
-    this.timeText = scene.add
-      .text(X + 102, Y + 36, '0.00', displayStyle(40, COLORS.textPrimary, '700'))
-      .setDepth(100);
-    glow(this.timeText, COLORS.trackBorder, 0.6);
-
-    // --- Standings ---
-    const listTop = Y + headH + 6;
-    scene.add
-      .text(X + 16, listTop, 'CLASSIFICA', bodyStyle(14, COLORS.textMid, '700'))
-      .setOrigin(0, 0.5)
-      .setDepth(100)
-      .setLetterSpacing?.(3);
-
+    // --- Standings: light rows, no panel ---
+    const listTop = Y + 64;
     for (let i = 0; i < carCount; i++) {
-      const y = listTop + 26 + i * ROW_H;
-      const dot = scene.add.circle(X + 22, y, 8, 0xffffff).setDepth(100);
-      const pos = scene.add
-        .text(X + 40, y, '', displayStyle(20, COLORS.textPrimary, '700'))
-        .setOrigin(0, 0.5)
-        .setDepth(100);
-      const label = scene.add
-        .text(X + 70, y, '', bodyStyle(21, COLORS.textPrimary, '700'))
-        .setOrigin(0, 0.5)
-        .setDepth(100);
-      const status = scene.add
-        .text(X + W - 16, y, '', bodyStyle(18, COLORS.textDim, '600'))
-        .setOrigin(1, 0.5)
-        .setDepth(100);
+      const y = listTop + i * ROW_H;
+      const dot = scene.add.circle(X + 12, y, 8, 0xffffff).setDepth(100);
+      dot.setStrokeStyle(2, 0x000000, 0.55);
+      const pos = shadow(
+        scene.add.text(X + 28, y, '', displayStyle(20, COLORS.textPrimary, '800')).setOrigin(0, 0.5).setDepth(100),
+      );
+      const label = shadow(
+        scene.add.text(X + 56, y, '', bodyStyle(21, COLORS.textPrimary, '700')).setOrigin(0, 0.5).setDepth(100),
+      );
+      const status = shadow(
+        scene.add.text(X + W - 60, y, '', bodyStyle(18, 0xf0efec, '700')).setOrigin(1, 0.5).setDepth(100),
+        2,
+      );
       this.rows.push({ dot, pos, label, status });
     }
   }
@@ -108,7 +98,6 @@ export class Hud {
       row.status.setText(status);
       row.dot.setFillStyle(c.color);
       row.pos.setColor(hex(c.color));
-      row.status.setColor(hex(COLORS.textDim));
       row.label.setAlpha(1);
     });
   }

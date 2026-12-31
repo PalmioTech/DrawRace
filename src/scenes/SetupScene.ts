@@ -60,10 +60,10 @@ export class SetupScene extends Phaser.Scene {
     addBackground(this);
 
     const title = this.add
-      .text(cx, 46, `P${this.build.currentHuman + 1} · CONFIGURA AUTO`, displayStyle(34, COLORS.trackBorder, '900'))
+      .text(cx, 46, `P${this.build.currentHuman + 1} · CONFIGURA AUTO`, displayStyle(34, COLORS.red, '900'))
       .setOrigin(0.5);
     title.setLetterSpacing?.(3);
-    glow(title, COLORS.trackBorder, 1.2);
+    title.setShadow(0, 3, '#00000033', 2);
 
     // Budget readout + bar.
     this.budgetText = this.add.text(cx, 96, '', bodyStyle(20, COLORS.accent, '700')).setOrigin(0.5, 0.5);
@@ -71,11 +71,11 @@ export class SetupScene extends Phaser.Scene {
     this.budgetBar = this.add.graphics().setDepth(5);
 
     // Static card chrome (drawn once).
-    const cards = this.add.graphics().setDepth(1);
+    const cards = this.add.graphics(); // content is added after → renders above
     STAT_KEYS.forEach((key, i) => {
       const y = ROW_Y(i);
       const color = STAT_COLORS[key];
-      cards.fillStyle(COLORS.panel, 0.85);
+      cards.fillStyle(COLORS.panel, 1);
       cards.fillRoundedRect(CARD_X, y - 40, CARD_W, 80, 14);
       cards.lineStyle(1.5, COLORS.panelBorder, 0.8);
       cards.strokeRoundedRect(CARD_X, y - 40, CARD_W, 80, 14);
@@ -124,7 +124,7 @@ export class SetupScene extends Phaser.Scene {
     const bx = DESIGN.width / 2 - bw / 2;
     const by = 118;
     bb.clear();
-    bb.fillStyle(COLORS.panel, 1);
+    bb.fillStyle(COLORS.panelBorder, 1);
     bb.fillRoundedRect(bx, by, bw, 10, 5);
     bb.fillStyle(COLORS.accent, 1);
     bb.fillRoundedRect(bx, by, (bw * spent) / SETUP.budget, 10, 5);

@@ -13,7 +13,7 @@ import { RaceEngine } from '../core/RaceEngine';
 import { drawTrack } from '../ui/TrackView';
 import { Hud } from '../ui/Hud';
 import { makeButton } from '../ui/Button';
-import { displayStyle, glow, hex } from '../ui/theme';
+import { displayStyle, glow, hex, showBanner } from '../ui/theme';
 const TRAIL = 14;
 const TURBO_R = 56;
 
@@ -38,6 +38,7 @@ export class RaceScene extends Phaser.Scene {
   private done = false;
   private paused = false;
   private pauseUI?: Phaser.GameObjects.Container;
+  private lastLapShown = false;
   /** Turbo button + charge meter; only set in vs COMPUTER races. */
   private turbo?: { car: Car; root: Phaser.GameObjects.Container; ring: Phaser.GameObjects.Graphics };
 
@@ -60,6 +61,7 @@ export class RaceScene extends Phaser.Scene {
     this.done = false;
     this.paused = false;
     this.pauseUI = undefined;
+    this.lastLapShown = false;
     this.time.paused = false;
     this.trails.clear();
     this.sprites.clear();
@@ -98,36 +100,56 @@ export class RaceScene extends Phaser.Scene {
     // Round hit area, 10px wider than the disc for thumbs. Its frame starts at
     // the disc's top-left corner, so the centre is (R, R).
     const hit = new Phaser.Geom.Circle(TURBO_R, TURBO_R, TURBO_R + 10);
-    const disc = this.add.circle(0, 0, TURBO_R, COLORS.bg, 0.85).setInteractive(hit, Phaser.Geom.Circle.Contains);
+    // Invisible interactive disc on top; the visual is drawn in drawTurbo.
+    const disc = this.add
+      .circle(0, 0, TURBO_R, 0xffffff, 0.001)
+      .setInteractive(hit, Phaser.Geom.Circle.Contains);
     // The pause dim isn't interactive, so taps fall through it: guard here.
     disc.on('pointerdown', () => {
       if (!this.paused) car.fireTurbo();
     });
-    const label = this.add.text(0, 0, 'TURBO', displayStyle(22, COLORS.textPrimary, '900')).setOrigin(0.5);
     const ring = this.add.graphics();
     const root = this.add
-      .container(DESIGN.width - 84, DESIGN.height - 84, [disc, ring, label])
+      .container(DESIGN.width - 84, DESIGN.height - 84, [ring, disc])
       .setName('turbo')
       .setDepth(210);
     this.turbo = { car, root, ring };
     this.drawTurbo();
   }
 
-  /** Ring-arc meter: sweep = charge, bright + opaque once it can be fired. */
+  /**
+   * DR2-style turbo: glossy red-orange disc with a GREEN charge ring around
+   * it (the original's button, verbatim). Dim until fireable.
+   */
   private drawTurbo(): void {
     if (!this.turbo) return;
     const { car, root, ring } = this.turbo;
     const ready = car.turboCharge >= TURBO.minFireCharge;
-    ring.clear();
-    ring.lineStyle(8, COLORS.panelBorder, 1);
-    ring.strokeCircle(0, 0, TURBO_R - 6);
+    const R = TURBO_R - 10;
+    const g = ring;
+    g.clear();
+    // Outer chrome bezel + charge track.
+    g.fillStyle(0x15161a, 0.55);
+    g.fillCircle(0, 0, TURBO_R + 6);
+    g.lineStyle(7, 0x2a2c31, 0.9);
+    g.strokeCircle(0, 0, TURBO_R - 1);
+    // Green charge arc (the DR2 ring).
     if (car.turboCharge > 0) {
-      ring.lineStyle(8, ready ? COLORS.accent : COLORS.trackBorder, ready ? 1 : 0.5);
-      ring.beginPath();
-      ring.arc(0, 0, TURBO_R - 6, -Math.PI / 2, -Math.PI / 2 + car.turboCharge * Math.PI * 2);
-      ring.strokePath();
+      g.lineStyle(7, ready ? COLORS.turboGreen : 0x7fb36f, 1);
+      g.beginPath();
+      g.arc(0, 0, TURBO_R - 1, -Math.PI / 2, -Math.PI / 2 + car.turboCharge * Math.PI * 2);
+      g.strokePath();
     }
-    root.setAlpha(ready ? 1 : 0.45);
+    // Glossy red-orange disc: dark base, red body, orange core, top highlight.
+    g.fillStyle(COLORS.redDark, 1);
+    g.fillCircle(0, 0, R);
+    g.fillStyle(COLORS.red, 1);
+    g.fillCircle(0, -1, R - 4);
+    g.fillStyle(0xe8611f, 1);
+    g.fillCircle(0, 2, R - 16);
+    g.fillStyle(0xffffff, 0.3); // gloss cap
+    g.fillEllipse(0, -R * 0.45, R * 1.3, R * 0.75);
+    root.setAlpha(ready ? 1 : 0.5);
   }
 
   /** Pause overlay: freezes sim + countdown, offers resume / exit to menu. */
@@ -188,6 +210,15 @@ export class RaceScene extends Phaser.Scene {
 
     const ongoing = this.engine.update(delta / 1000);
     this.hud.update(this.engine);
+
+    // DR2's "1 LAPS TO GO": red banner when the leader starts the final lap.
+    if (!this.lastLapShown) {
+      const leader = this.engine.ranking()[0]?.car;
+      if (leader && leader.displayLap(LAPS) === LAPS && !leader.finished) {
+        this.lastLapShown = true;
+        showBanner(this, 'ULTIMO GIRO');
+      }
+    }
 
     if (!ongoing) {
       this.done = true;

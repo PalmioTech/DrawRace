@@ -206,33 +206,48 @@ export const SMOOTH = {
   curvatureWindow: 8,
 } as const;
 
-/** Gran Turismo-inspired premium palette (0xRRGGBB): deep dark, electric blue. */
+/**
+ * DrawRace-2-inspired palette (0xRRGGBB): vivid red + glossy light cards +
+ * gold/green accents, replacing the old dark "Gran Turismo" theme. Menus are
+ * light satin grey; the race HUD is white-bold-with-shadow over the track.
+ */
 export const COLORS = {
-  bg: 0x05070e,
-  trackFill: 0x0e1322,
-  trackBorder: 0x4d8dff,
-  trackCenterline: 0x243150,
-  startLine: 0xeef2fb,
-  textPrimary: 0xeef2fb,
-  textMid: 0x9aa6c4,
-  textDim: 0x66708c,
-  accent: 0x2e7bff,
+  /** Canvas/base dark (race dim overlays, modal scrims). */
+  bg: 0x121316,
+  trackFill: 0x3d3938,
+  trackBorder: 0x9aa0a8,
+  trackCenterline: 0x7d8288,
+  startLine: 0xf5f3ee,
+  /** White — HUD numbers, text on red banners/buttons. */
+  textPrimary: 0xffffff,
+  /** Mid grey — sub-labels on the light menu background. */
+  textMid: 0x6a6f76,
+  /** Dim grey — footers/hints on the light menu background. */
+  textDim: 0x8a8f96,
+  /** Near-black — labels on the light glossy cards. */
+  textDark: 0x24262b,
+  /** DR2 signature red (banners, selected buttons, titles). */
+  red: 0xd2342a,
+  redDark: 0x8f1d15,
+  /** Gold (medals/records) + turbo charge green. */
+  gold: 0xf2b500,
+  turboGreen: 0x44d62c,
+  /** Primary accent = the red (START/CONFERMA, selections). */
+  accent: 0xd2342a,
   /** Per-car colors — matched to the car sprites (yellow, green, blue, red). */
   cars: [0xffe600, 0x6cff5a, 0x3a86ff, 0xff3b3b] as number[],
-  /** Draw-line speed gradient endpoints (slow → fast). */
-  drawSlow: 0x3a4a6e,
-  drawFast: 0x4d8dff,
-  // --- UI chrome ---
-  /** Background gradient stops (top → bottom). */
-  bgTop: 0x0a1024,
-  bgBottom: 0x04060c,
-  /** Faint background grid lines. */
-  grid: 0x121a30,
-  /** Panel / card fill + border. */
-  panel: 0x0b1020,
-  panelBorder: 0x223052,
-  /** Secondary accent. */
-  violet: 0x6f8cff,
+  /** Draw-line speed gradient endpoints (slow → fast): grey → vivid red. */
+  drawSlow: 0x8a929e,
+  drawFast: 0xd2342a,
+  // --- UI chrome (light satin, career-card style) ---
+  bgTop: 0xeceef0,
+  bgBottom: 0xc6c9cf,
+  grid: 0xd9dbdf,
+  /** Card face + border (glossy light). */
+  panel: 0xf2f0ea,
+  panelBorder: 0xb9bdc4,
+  /** Secondary accent (DR2 trackside-wall blue). */
+  violet: 0x2d7dd2,
 } as const;
 
 /** UI fonts loaded in index.html. */
@@ -243,11 +258,11 @@ export const FONT = {
 
 /** Per-stat accent colors (setup UI), keyed in STAT_KEYS order. */
 export const STAT_COLORS: Record<string, number> = {
-  grip: 0x2de2e6,
-  speed: 0xffe600,
-  brake: 0xff2e97,
-  accel: 0x7cff6b,
-  offroad: 0x8b5cf6,
+  grip: 0x0e96a0,
+  speed: 0xc79400,
+  brake: 0xd3236f,
+  accel: 0x2f9e22,
+  offroad: 0x7a3fd0,
 };
 
 export const CAR_LABELS = ['P1', 'P2', 'P3', 'P4'] as const;

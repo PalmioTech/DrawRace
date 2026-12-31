@@ -44,10 +44,10 @@ export class ResultScene extends Phaser.Scene {
     const playerWon = results.find((r) => r.kind === 'human')?.position === 1;
 
     const title = this.add
-      .text(cx, 70, playerWon ? 'YOU WIN' : 'FINISH', displayStyle(58, playerWon ? COLORS.trackBorder : COLORS.textPrimary, '900'))
+      .text(cx, 70, playerWon ? 'YOU WIN' : 'FINISH', displayStyle(58, playerWon ? COLORS.gold : COLORS.red, '900'))
       .setOrigin(0.5);
     title.setLetterSpacing?.(4);
-    glow(title, playerWon ? COLORS.trackBorder : COLORS.violet, 1.4);
+    title.setShadow(0, 3, '#00000033', 2);
 
     if (newRecord) {
       const rec = this.add
@@ -61,8 +61,8 @@ export class ResultScene extends Phaser.Scene {
     const rowH = 56;
     const top = 168;
     const panelW = 560;
-    const panel = this.add.graphics().setDepth(1);
-    panel.fillStyle(COLORS.panel, 0.7);
+    const panel = this.add.graphics(); // rows are added after → render above
+    panel.fillStyle(COLORS.panel, 1);
     panel.fillRoundedRect(cx - panelW / 2, top - 14, panelW, results.length * rowH + 20, 16);
     panel.lineStyle(1.5, COLORS.panelBorder, 0.8);
     panel.strokeRoundedRect(cx - panelW / 2, top - 14, panelW, results.length * rowH + 20, 16);
@@ -80,14 +80,14 @@ export class ResultScene extends Phaser.Scene {
         .text(cx - panelW / 2 + 28, y, `${r.position}`, displayStyle(26, r.color, '700'))
         .setOrigin(0, 0.5);
       this.add
-        .text(cx - panelW / 2 + 76, y, r.label, bodyStyle(26, COLORS.textPrimary, '700'))
+        .text(cx - panelW / 2 + 76, y, r.label, bodyStyle(26, COLORS.textDark, '700'))
         .setOrigin(0, 0.5);
       this.add
         .text(
           cx + panelW / 2 - 28,
           y,
           `${r.finishTime.toFixed(2)}s`,
-          bodyStyle(26, COLORS.textPrimary, '600'),
+          bodyStyle(26, COLORS.textDark, '600'),
         )
         .setOrigin(1, 0.5);
     });
